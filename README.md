@@ -19,7 +19,6 @@ To carry out the test, remember to fork this repository. Ideally, open a PR at t
 | Django | 4.2.16 |
 
 - This project was created using Python 3.7. You are free to use another version, but this is the one we recommend. 
-recommended.
 - The database is freely selectable. The project is configured to use `sqlite` by default.
 
 ### Start the project
@@ -74,7 +73,6 @@ The implementation of these two models is up to you. The following business cons
 must be respected:
 
 - The same bus cannot be assigned to several routes at the same time, with overlapping start and end times. 
-overlap.
 - The same applies to drivers.
 
 #### Provide an interface for managing bus routes

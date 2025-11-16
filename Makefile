@@ -3,3 +3,7 @@ run: ## Run the test server.
 
 install: ## Install the python requirements.
 	pip install -r requirements.txt
+
+.PHONY: install-via-uv
+install-via-uv: ## Install project dependencies using uv (see the docs at https://docs.astral.sh/uv/)
+	uv pip install -r requirements.txt

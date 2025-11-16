@@ -1,6 +1,8 @@
+.PHONY: run
 run: ## Run the test server.
 	python manage.py runserver_plus
 
+.PHONY: install
 install: ## Install the python requirements.
 	pip install -r requirements.txt
 

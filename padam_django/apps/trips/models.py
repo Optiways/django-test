@@ -40,6 +40,11 @@ class BusShift(models.Model):
 
     def clean(self):
         overlapping_shifts = BusShift.objects.filter_overlapping_shifts(departure_time=self.departure_time, arrival_time=self.arrival_time)
+
+        # If we are updating a shift, we must exclude it from the queryset as it's overlapping with itself.
+        if self.id is not None:
+            overlapping_shifts = overlapping_shifts.exclude(id=self.id)
+
         is_bus_assigned_to_simultaneous_shifts = overlapping_shifts.filter(bus=self.bus).exists()
         is_driver_assigned_to_simultaneous_shifts = overlapping_shifts.filter(driver=self.driver).exists()
 

@@ -58,3 +58,18 @@ class BusShiftModelTestCase(TestCase):
         # If we try to validate the second shift, we should encounter validation errors.
         with self.assertRaises(ValidationError):
             second_shift.clean()
+
+    def test_can_update_a_shift(self):
+        shift = BusShift(
+            bus=BusFactory(),
+            driver=DriverFactory(),
+            departure_time=time(13, 10),
+            arrival_time=time(14, 32),
+        )
+
+        shift.save()
+
+        shift.driver = DriverFactory()
+
+        # Updating only the driver of the shift should trigger any validation error
+        shift.clean()

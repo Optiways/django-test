@@ -15,3 +15,9 @@ class PlaceFactory(factory.django.DjangoModelFactory):
 
     class Meta:
         model = models.Place
+
+class BusStopFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = models.BusStop
+        
+    place = factory.SubFactory(PlaceFactory)

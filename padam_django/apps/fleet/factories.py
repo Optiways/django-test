@@ -30,17 +30,15 @@ class BusShiftFactory(factory.django.DjangoModelFactory):
         
     bus = factory.SubFactory(BusFactory)
     driver = factory.SubFactory(DriverFactory)
-    departure_time = factory.LazyFunction(lambda: timezone.now())
-    arrival_time = factory.LazyAttribute(
-        lambda obj: obj.departure_time + timedelta(hours=2)
-    )
 
     @factory.post_generation
-    def bus_stop(self,create,extracted,**kwargs):
+    def bus_stops(self,create,extracted,**kwargs):
         if not create:
             return
         if extracted:
             for stop in extracted:
-                self.bus_stop.add(stop)
+                self.bus_stops.add(stop)
         else:
-            self.bus_stop.add(BusStopFactory(),BusStopFactory())
+            bus_stop1 = BusStopFactory(arrival_at=timezone.now())
+            bus_stop2 = BusStopFactory(arrival_at=timezone.now() + timedelta(minutes=30))
+            self.bus_stops.add(bus_stop1,bus_stop2)

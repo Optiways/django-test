@@ -14,4 +14,4 @@ class DriverAdmin(admin.ModelAdmin):
 
 @admin.register(models.BusShift)
 class BusShiftAdmin(admin.ModelAdmin):
-    form = forms.BusShiftForm
+    form = forms.BusShiftAdminForm

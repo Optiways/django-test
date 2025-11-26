@@ -21,49 +21,21 @@ class Bus(models.Model):
 class BusShift(models.Model): 
     bus = models.ForeignKey(Bus,on_delete=models.CASCADE,related_name="shifts") 
     driver = models.ForeignKey(Driver,on_delete=models.CASCADE,related_name="shifts") 
-    bus_stop = models.ManyToManyField("geography.BusStop") 
-    departure_time = models.DateTimeField() 
-    arrival_time = models.DateTimeField() 
+    bus_stops = models.ManyToManyField("geography.BusStop") 
     
     class Meta: 
         verbose_name_plural = "Buses shifts"
         
+    
+    @property
+    def departure_at(self):
+        first_stop = self.bus_stops.first()
+        return first_stop.arrival_at if first_stop else None
+    
+    @property
+    def arrival_at(self):
+        last_stop = self.bus_stops.last()
+        return last_stop.arrival_at if last_stop else None
+    
     def __str__(self): 
         return f"BusShift: {self.bus.licence_plate}, Driver: {self.driver.user.username} (id: {self.pk})"
-    
-    def clean(self):
-        """Validate the rules before saving """
-        
-        errors = {}
-        
-        # Departure time must be before arrival
-        if self.departure_time >= self.arrival_time:
-            errors['departure_time'] = "Departure time must be before arrival time."
-        
-        # Check overlapping for bus shifts
-        bus_overlap = BusShift.objects.filter(
-            bus=self.bus,
-            departure_time__lt=self.arrival_time,
-            arrival_time__gt=self.departure_time
-        ).exclude(pk=self.pk)
-        
-        # Check overlapping for driver shifts
-        driver_overlap  = BusShift.objects.filter(
-            driver=self.driver,
-            departure_time__lt=self.arrival_time,
-            arrival_time__gt=self.departure_time
-        ).exclude(pk=self.pk)
-        
-        
-        if bus_overlap.exists():
-            errors["bus"] = "This bus already has a shift in this time interval."
-        
-        if driver_overlap.exists():
-            errors["driver"] = "This driver already has a shift in this time interval."
-        
-        if errors:
-            raise ValidationError(errors)
-        
-    def save(self, *args, **kwargs):
-        self.full_clean()
-        super().save(*args, **kwargs)

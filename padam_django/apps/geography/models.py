@@ -1,5 +1,5 @@
 from django.db import models
-
+from django.utils import timezone
 
 class Place(models.Model):
     name = models.CharField("Name of the place", max_length=50)
@@ -14,11 +14,20 @@ class Place(models.Model):
     def __str__(self):
         return f"Place: {self.name} (id: {self.pk})"
 
-class BusStop(models.Model): 
+class BusStop(models.Model):
+    name = models.CharField(max_length=100)
     place = models.ForeignKey(Place,on_delete=models.CASCADE, related_name="bus_stops") 
+    arrival_at = models.DateTimeField(default=timezone.now)
     
-    class Meta: 
-        verbose_name_plural = "Buses stops" 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["name", "place", "arrival_at"],
+                name="unique_place_stop_time",
+            )
+        ]
+        ordering = ["arrival_at"]
+
     
     def __str__(self): 
-        return f"BusStop: {self.place.name} (id: {self.pk})" 
+        return f"BusStop: {self.place.name} at {self.arrival_at}" 

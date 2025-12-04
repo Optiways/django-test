@@ -1,3 +1,48 @@
+# Django technical test / Backend (Dockerized)
+
+If you don't plan to use Docker, you can remove `pyscopg2` line from `requirements.txt` since it is only used for postgreSQL.
+
+The instructions below apply **only if Docker is installed and running**.
+Otherwise, run the project using your usual Python/Django workflow.
+
+## How to start the container
+
+
+### Env setup
+
+Start by filling the .env variables for the entrypoint to be able to verify if the Database is actually set and working.
+
+```bash
+cp .env.sample .env # at the root of the project
+```
+
+### Build and start the container.
+
+```bash
+docker compose up --build -d # at the root of the project
+```
+
+### How to stop the container
+
+```bash
+docker compose down # at the root of the project
+```
+
+### How to rebuild
+
+```bash
+docker compose down --remove-orphans && docker compose up --build -d # at the root of the project
+```
+
+## FYI
+
+This project does not use a settings environment loader (such as django-environ) in order to keep the setup simple for the test.
+Environment variables in .env are only consumed by the Docker entrypoint. The application code uses Django default settings.
+
+If this were not a test context, values such as SECRET_KEY and ALLOWED_HOSTS would normally be externalized into a proper environment configuration.
+
+---
+
 # Django technical test / Backend (English version first, French version below)
 
 The objective of the exercise below is to model a database based on business specifications and to 

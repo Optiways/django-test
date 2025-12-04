@@ -1,0 +1,20 @@
+services:
+  padam_technical_test:
+    container_name: padam_technical_test
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/usr/src
+    networks:
+      - postgresql
+    restart: always
+    tty: true
+    env_file:
+      - .env
+
+networks:
+  postgresql:
+    external: true

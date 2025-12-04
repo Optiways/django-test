@@ -63,9 +63,16 @@ class BusStop(models.Model):
             time = self.time
         )
 
+        driver_shifts = BusStop.objects.filter(
+            shift__driver=driver,
+            time = self.time
+        )
+
         if self.pk:
             bus_shifts = bus_shifts.exclude(pk=self.pk)
             duplicate_place = duplicate_place.exclude(pk=self.pk)
+            driver_shifts = driver_shifts.exclude(pk=self.pk)
+            driver_bus_shifts = driver_bus_shifts.exclude(pk=self.pk)
 
         if duplicate_place.exists():
             raise ValidationError({"place": "Ce bus s'arrête déjà à cet arrêt."})
@@ -73,14 +80,5 @@ class BusStop(models.Model):
         if bus_shifts.exists():
             raise ValidationError("Ce bus a déjà un autre arrêt de prévu à cette heure.")
 
-        driver_shifts = BusStop.objects.filter(
-            shift__driver=driver,
-            time = self.time
-        )
-
-        if self.pk:
-            driver_shifts = driver_shifts.exclude(pk=self.pk)
-
         if driver_shifts.exists():
             raise ValidationError("Ce chauffeur a déjà un autre arrêt de prévu à cette heure.")
-

@@ -16,6 +16,12 @@ Start by filling the .env variables for the entrypoint to be able to verify if t
 cp .env.sample .env # at the root of the project
 ```
 
+### Create network
+
+```bash
+docker network create postgresql
+```
+
 ### Build and start the container.
 
 ```bash

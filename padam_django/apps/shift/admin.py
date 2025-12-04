@@ -6,9 +6,6 @@ class BusStopAdmin(admin.TabularInline):
     model = BusStop
     extra = 1
 
-    def time_formatted(self, object):
-        return object.time.strftime("%H:%M")
-    
 
 @admin.register(BusShift)
 class BusShiftAdmin(admin.ModelAdmin):

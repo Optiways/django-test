@@ -6,3 +6,9 @@ ipython==8.29.0
 
 factory-boy==3.2.0
 Faker==8.10.1
+python-decouple==3.6
+psycopg2-binary
+
+# Outils pour Django et tests
+pytest
+pytest-django

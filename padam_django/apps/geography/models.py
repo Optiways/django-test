@@ -13,3 +13,12 @@ class Place(models.Model):
 
     def __str__(self):
         return f"Place: {self.name} (id: {self.pk})"
+
+class BusStop(Place):
+    stop_name = models.CharField("Name of the bus stop", max_length=100)
+
+    class Meta:
+        verbose_name_plural = "BusStops"
+
+    def __str__(self):
+        return f"Bus stop: {self.stop_name} (id: {self.pk})"

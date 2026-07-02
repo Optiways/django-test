@@ -12,3 +12,7 @@ create-superuser: ## Create a Django admin superuser.
 
 create-data: ## Seed the database with sample buses, drivers, places, users, and shifts.
 	DJANGO_SETTINGS_MODULE=padam_django.settings_local python manage.py create_data
+	DJANGO_SETTINGS_MODULE=padam_django.settings_local python manage.py create_shifts
+
+create-shifts: ## Create sample bus shifts (use -n to set count, default 5).
+	DJANGO_SETTINGS_MODULE=padam_django.settings_local python manage.py create_shifts

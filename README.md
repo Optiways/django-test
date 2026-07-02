@@ -1,3 +1,155 @@
+# Solution — Padam Mobility Django Technical Test
+
+## What was implemented
+
+This solution adds a `transport` Django app on top of the provided codebase, implementing `BusShift` and `BusStop` models with a full admin interface, factories, and management commands. No existing file was modified except the `Makefile` (new targets only) and `requirements.txt` (`psycopg2-binary` added).
+
+---
+
+## Architecture
+
+```
+padam_django/
+├── apps/
+│   ├── common/        # Base management command (provided)
+│   ├── fleet/         # Bus, Driver models (provided)
+│   ├── geography/     # Place model (provided)
+│   ├── users/         # Custom User model (provided)
+│   └── transport/     # ← new
+│       ├── expressions.py   # TsTzRange Func for PostgreSQL range queries
+│       ├── models.py        # BusShift, BusStop
+│       ├── admin.py         # BusShiftAdmin with BusStopInline
+│       ├── factories.py     # BusShiftFactory, BusStopFactory
+│       └── management/commands/create_shifts.py
+├── settings.py        # Original settings (SQLite, untouched)
+└── settings_local.py  # Local override: PostgreSQL + transport app
+```
+
+### Models
+
+**`BusShift`** — a scheduled journey assigned to one bus and one driver.
+
+| Field | Type | Notes |
+|---|---|---|
+| `bus` | FK → `fleet.Bus` | PROTECT — cannot delete a bus with shifts |
+| `driver` | FK → `fleet.Driver` | PROTECT — cannot delete a driver with shifts |
+| `departure_time` | DateTimeField | Scheduled start (first stop time) |
+| `arrival_time` | DateTimeField | Scheduled end (last stop time) |
+| `duration` | property | `arrival_time - departure_time` |
+
+**`BusStop`** — an ordered stop within a shift.
+
+| Field | Type | Notes |
+|---|---|---|
+| `shift` | FK → `BusShift` | CASCADE |
+| `place` | FK → `geography.Place` | PROTECT |
+| `arrival_time` | DateTimeField | Scheduled time at this stop |
+| `order` | PositiveIntegerField | Position in the route |
+
+### Overlap constraints — two layers
+
+Business rules: the same bus and the same driver cannot each be assigned to two shifts with overlapping time windows.
+
+1. **Python `clean()`** — raises `ValidationError` with a field-level message before any DB write, so the Django admin surfaces the error inline.
+2. **PostgreSQL `ExclusionConstraint`** — DB-level guarantee via `TSTZRANGE` + `btree_gist` extension. Integrity holds even for writes that bypass Django (scripts, migrations, direct SQL).
+
+---
+
+## Prerequisites
+
+| Tool | Version |
+|---|---|
+| Python | 3.12 |
+| Docker + Docker Compose | any recent version |
+| uv | latest |
+
+---
+
+## Setup
+
+### 1. Clone and install dependencies
+
+```bash
+git clone <repo>
+cd padam-mobility-django-test
+make install
+```
+
+### 2. Configure environment
+
+```bash
+cp .env.example .env
+# Edit .env and fill in your PostgreSQL credentials
+```
+
+### 3. Start the database
+
+```bash
+docker compose up -d
+```
+
+### 4. Apply migrations
+
+```bash
+make migrate
+```
+
+### 5. Create a superuser
+
+```bash
+make create-superuser
+```
+
+### 6. (Optional) Seed sample data
+
+```bash
+make create-data
+# Runs create_data (users, drivers, buses, places) then create_shifts
+```
+
+### 7. Start the development server
+
+```bash
+make run
+# Visit http://127.0.0.1:8000/admin/
+```
+
+---
+
+## Available `make` targets
+
+| Target | Description |
+|---|---|
+| `make install` | Install Python dependencies via pip |
+| `make migrate` | Apply all database migrations |
+| `make run` | Start the development server |
+| `make create-superuser` | Create a Django admin superuser |
+| `make create-data` | Seed the full dataset (buses, drivers, places, users, shifts) |
+| `make create-shifts` | Seed bus shifts only |
+
+Individual data commands also available: `make create-buses`, `make create-drivers`, `make create-places`, `make create-users`.
+
+---
+
+## Design decisions
+
+### Why a separate `transport` app?
+Scheduling/routing is a distinct bounded context from fleet management. Keeping it in its own app respects the Single Responsibility Principle and makes it independently testable and deployable.
+
+### Why store `departure_time` / `arrival_time` on `BusShift`?
+The spec derives these from the first and last `BusStop`. Storing them on `BusShift` as well is a deliberate denormalisation that enables efficient DB-level `ExclusionConstraint` queries without scanning all stops on every write. The admin enforces consistency: the shift window is set by the user and stop times fall within it.
+
+### Why `ExclusionConstraint` over application-level locking?
+Application-level checks (`clean()`) are user-friendly but not race-condition safe. Two concurrent requests could each pass the Python check and then both write. The PostgreSQL `ExclusionConstraint` is atomic and handles this at the engine level. Both layers are kept: Python for UX, DB for integrity.
+
+### Why `btree_gist`?
+PostgreSQL's native `EXCLUDE USING gist` only supports range types by default. The `btree_gist` extension adds GiST operator classes for scalar types (integers, foreign keys), which is required to combine a `tstzrange` overlap check with an equality check on `bus_id` / `driver_id` in the same constraint.
+
+### Why `PROTECT` on foreign keys?
+Deleting a bus or driver that has historical shifts would silently destroy scheduling records. `PROTECT` forces an explicit decision (reassign or archive shifts first) rather than a cascading data loss.
+
+---
+
 # Django technical test / Backend (English version first, French version below)
 
 The objective of the exercise below is to model a database based on business specifications and to 

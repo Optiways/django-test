@@ -18,13 +18,12 @@ To carry out the test, remember to fork this repository. Ideally, open a PR at t
 | Python | 3.9 |
 | Django | 4.2.16 |
 
-- This project was created using Python 3.7. You are free to use another version, but this is the one we recommend. 
-recommended.
+- This project was created using Python 3.7. You are free to use another version, but this is the one we recommend (Django 4.2.16 requires Python ≥ 3.8).
 - The database is freely selectable. The project is configured to use `sqlite` by default.
 
 ### Start the project
 
-*From your Python 3.7 virtualenv*:
+*From your Python 3.9 virtualenv*:
 
 ```
 make install
@@ -121,12 +120,12 @@ Pour réaliser le test, pensez à fork ce repository. Idéalement, ouvrir une PR
 | Django | 4.2.16  |
 
  - Le projet à été réalisé en utilisant Python 3.7. Vous êtes libre d'utiliser une autre version mais c'est celle que 
- nous vous conseillons.
+ nous vous conseillons (Django 4.2.16 nécessite Python ≥ 3.8).
  - La base de donnée est au choix. Le projet est configuré pour utiliser `sqlite` par défaut.
 
 ### Démarrer le projet
 
-*Depuis votre virtualenv Python 3.7*:
+*Depuis votre virtualenv Python 3.9*:
 
 ```
 make install

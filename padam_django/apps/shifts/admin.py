@@ -1,0 +1,69 @@
+from django.contrib import admin
+
+from .models import BusShift, BusStop
+
+
+class BusStopInline(admin.TabularInline):
+    model = BusStop
+    extra = 2
+    fields = ("order", "place", "scheduled_at")
+    autocomplete_fields = ("place",)
+    ordering = ("order",)
+
+
+@admin.register(BusShift)
+class BusShiftAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "bus",
+        "driver",
+        "departure_at_display",
+        "arrival_at_display",
+        "duration_display",
+    )
+    list_filter = ("bus", "driver")
+    list_select_related = ("bus", "driver", "driver__user")
+    autocomplete_fields = ("bus", "driver")
+    search_fields = (
+        "bus__licence_plate",
+        "driver__user__username",
+        "driver__user__email",
+    )
+    inlines = (BusStopInline,)
+
+    @admin.display(description="Departure")
+    def departure_at_display(self, obj: BusShift):
+        return obj.departure_at
+
+    @admin.display(description="Arrival")
+    def arrival_at_display(self, obj: BusShift):
+        return obj.arrival_at
+
+    @admin.display(description="Duration")
+    def duration_display(self, obj: BusShift):
+        return obj.duration
+
+
+@admin.register(BusStop)
+class BusStopAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "bus_shift",
+        "order",
+        "place",
+        "scheduled_at",
+    )
+    list_filter = ("place")
+    list_select_related = (
+        "bus_shift",
+        "bus_shift__bus",
+        "bus_shift__driver",
+        "place",
+    )
+    autocomplete_fields = ("bus_shift", "place")
+    search_fields = (
+        "place__name",
+        "bus_shift__bus__licence_plate",
+        "bus_shift__driver__user__username",
+    )
+    ordering = ("bus_shift", "order")

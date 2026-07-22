@@ -5,4 +5,4 @@ from . import models
 
 @admin.register(models.Place)
 class PlaceAdmin(admin.ModelAdmin):
-    pass
+    search_fields = ("name",)

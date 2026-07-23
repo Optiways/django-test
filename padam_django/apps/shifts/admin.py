@@ -1,10 +1,38 @@
 from django.contrib import admin
+from django.forms.models import BaseInlineFormSet
 
 from .models import BusShift, BusStop
 
 
+class BusStopInlineFormSet(BaseInlineFormSet):
+    """Validate the complete bus shift before saving its stops."""
+
+    def clean(self) -> None:
+        """Validate the submitted bus stops."""
+        super().clean()
+
+        if any(self.errors):
+            return
+
+        stops = []
+
+        for form in self.forms:
+            if not form.cleaned_data:
+                continue
+
+            if form.cleaned_data.get("DELETE"):
+                continue
+
+            stop = form.instance
+            stop.bus_shift = self.instance
+            stops.append(stop)
+
+        self.instance.validate_bus_shift(stops)
+
+
 class BusStopInline(admin.TabularInline):
     model = BusStop
+    formset = BusStopInlineFormSet
     extra = 2
     fields = ("order", "place", "scheduled_at")
     autocomplete_fields = ("place",)
@@ -53,7 +81,7 @@ class BusStopAdmin(admin.ModelAdmin):
         "place",
         "scheduled_at",
     )
-    list_filter = ("place")
+    list_filter = ("place",)
     list_select_related = (
         "bus_shift",
         "bus_shift__bus",

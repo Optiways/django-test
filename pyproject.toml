@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "django-test"
+version = "0.1.0"
+description = "Django technical test for bus shift management"
+readme = "README.md"
+requires-python = ">=3.9"
+extend-exclude = ["*/migrations/*.py", ]
+
+[project.optional-dependencies]
+dev = [
+    "django-debug-toolbar==6.1.0",
+    "ruff",
+    "mypy",
+]
+
+[tool.setuptools.packages.find]
+include = ["padam_django*"]
+namespaces = false
+
+[tool.ruff]
+line-length = 88
+indent-width = 4
+target-version = "py39"
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle
+    "D",   # pydocstyle
+    "F",   # Pyflakes
+    "I",   # isort
+    "N",   # pep8-naming
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "SIM", # flake8-simplify
+]
+ignore = [
+    "D100", # Do not require docstrings in Python modules.
+    "D104", # Do not require docstrings in packages.
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = [
+    "D103", # Do not require docstrings for test functions.
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["padam_django"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.format]
+quote-style = "double"

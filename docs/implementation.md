@@ -24,9 +24,9 @@ If performance measurements later show that these calculations are too expensive
 
 ## Local Development Tools
 
-Optional development dependencies are defined in `pyproject.toml`.
+Development dependencies are defined in `pyproject.toml`.
 
-Install them from the project root:
+Install the project and its development tools from the project root:
 
 ```bash
 python -m pip install --upgrade pip

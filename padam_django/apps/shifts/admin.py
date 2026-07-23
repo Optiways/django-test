@@ -5,10 +5,7 @@ from .models import BusShift, BusStop
 
 
 class BusStopInlineFormSet(BaseInlineFormSet):
-    """Validate the complete bus shift before saving its stops."""
-
     def clean(self) -> None:
-        """Validate the submitted bus stops."""
         super().clean()
 
         if any(self.errors):
@@ -49,21 +46,30 @@ class BusShiftAdmin(admin.ModelAdmin):
         "arrival_at_display",
         "duration_display",
     )
-    list_filter = ("bus", "driver")
-    list_select_related = ("bus", "driver", "driver__user")
+    list_select_related = ("bus", "driver__user")
     autocomplete_fields = ("bus", "driver")
     search_fields = (
         "bus__licence_plate",
         "driver__user__username",
         "driver__user__email",
     )
+    show_full_result_count = False
     inlines = (BusStopInline,)
 
-    @admin.display(description="Departure")
+    def get_queryset(self, request):
+        return super().get_queryset(request).with_departure_and_arrival()
+
+    @admin.display(
+        description="Departure",
+        ordering="_departure_at",
+    )
     def departure_at_display(self, obj: BusShift):
         return obj.departure_at
 
-    @admin.display(description="Arrival")
+    @admin.display(
+        description="Arrival",
+        ordering="_arrival_at",
+    )
     def arrival_at_display(self, obj: BusShift):
         return obj.arrival_at
 
@@ -81,11 +87,9 @@ class BusStopAdmin(admin.ModelAdmin):
         "place",
         "scheduled_at",
     )
-    list_filter = ("place",)
     list_select_related = (
-        "bus_shift",
         "bus_shift__bus",
-        "bus_shift__driver",
+        "bus_shift__driver__user",
         "place",
     )
     autocomplete_fields = ("bus_shift", "place")
@@ -94,4 +98,5 @@ class BusStopAdmin(admin.ModelAdmin):
         "bus_shift__bus__licence_plate",
         "bus_shift__driver__user__username",
     )
+    show_full_result_count = False
     ordering = ("bus_shift", "order")

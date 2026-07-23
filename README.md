@@ -5,6 +5,14 @@ design a simple interface for managing bus routes, using Django admin.
 
 To carry out the test, remember to fork this repository. Ideally, open a PR at the end.
 
+## Submission Documentation
+
+To review the solution:
+
+1. See [`docs/implementation.md`](docs/implementation.md) for the implemented features, technical choices, local development tools, and possible improvements.
+2. See [`docs/design.md`](docs/design.md) for the UML diagram, derived properties, and business rules.
+
+
 ## Evaluation criteria
 
 - Code documentation and clarity

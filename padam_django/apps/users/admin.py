@@ -6,6 +6,7 @@ from . import models
 @admin.register(models.User)
 class UserAdmin(admin.ModelAdmin):
     list_display = ('username', 'email', 'first_name', 'last_name', 'is_driver')
+    list_select_related = ("driver",)
 
     def is_driver(self, obj):
         return obj.is_driver

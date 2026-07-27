@@ -3,3 +3,6 @@ run: ## Run the test server.
 
 install: ## Install the python requirements.
 	pip install -r requirements.txt
+
+migrate: ## Apply database migrations.
+	python manage.py migrate

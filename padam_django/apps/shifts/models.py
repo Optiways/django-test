@@ -118,13 +118,19 @@ class BusShift(models.Model):
             exclude_pk=self.pk,
         )
 
-        errors = {}
+        errors = []
 
         if conflicting_shifts.filter(bus_id=self.bus_id).exists():
-            errors["bus"] = "This bus is already assigned to another shift"
+            errors.append(
+                ValidationError("This bus is already assigned to another shift.")
+            )
 
         if conflicting_shifts.filter(driver_id=self.driver_id).exists():
-            errors["driver"] = "This driver is already assigned to another shift"
+            errors.append(
+                ValidationError(
+                    "This driver is already assigned to another shift.",
+                )
+            )
 
         if errors:
             raise ValidationError(errors)

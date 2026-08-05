@@ -1,5 +1,3 @@
-from datetime import datetime, timezone
-
 import django.test
 from django.contrib.auth.models import Group
 
@@ -8,9 +6,7 @@ from padam_django.apps.shifts.factories import BusStopFactory
 from padam_django.apps.shifts.models import BusShift
 from padam_django.apps.users.factories import UserFactory
 
-
-def _at(hour: int, minute: int = 0) -> datetime:
-    return datetime(2026, 1, 1, hour, minute, tzinfo=timezone.utc)
+from .utils import _at
 
 
 class TestBusShiftAdminView(django.test.TestCase):

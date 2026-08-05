@@ -16,6 +16,9 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
+from padam_django.apps.shifts.admin import shift_admin
+
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path("shift-admin/", shift_admin.urls),
 ]

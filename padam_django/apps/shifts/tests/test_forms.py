@@ -51,7 +51,7 @@ class TestBusShiftForm(django.test.TestCase):
         self.assertIn("overlapping shift", str(form.errors))
         self.assertEqual(BusShift.objects.count(), 1)
 
-    def test_overlapping_bus_is_rejected(self) -> None:
+    def test_overlapping_bus_is_rejected_and_creates_nothing(self) -> None:
         BusShift.objects.create(driver=DriverFactory.create(), bus=self.bus).stops.set(
             self.clashing_stops
         )
@@ -60,6 +60,7 @@ class TestBusShiftForm(django.test.TestCase):
 
         self.assertFalse(form.is_valid())
         self.assertIn("overlapping shift", str(form.errors))
+        self.assertEqual(BusShift.objects.count(), 1)
 
     def test_editing_existing_shift_excludes_itself_from_clash_check(self) -> None:
         shift = BusShift.objects.create(driver=self.driver, bus=self.bus)

@@ -31,7 +31,7 @@ on SQLite, so did not implement.
 
 ### Admin
 
-* Separate admin panel allowing access to `Shift managers` only to
+* Separate admin panel allowing access to `Shift managers` group (RBAC logic) only to
 `BusStop` and `BusShift` objects with permission to edit/add, but not
 delete (sensitive action). Can be updated depending on business logic.
 * Main admin panel could let `staff` users access the objects if 
@@ -49,6 +49,13 @@ form to have a single source of truth. Using `Min/Max` annotations
 to avoid running N+1 queries. `ValidationError` in the validator applies to
 admin panel whilst signal catches it and raises `IntegrityError` for
 DB-level.
+
+### Commands
+
+* `create_shifts`: creates bus shifts with associated stops
+
+Improvements:
+* Add command to create user in `ShiftManager` group.
 
 ## Run
 

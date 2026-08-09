@@ -6,7 +6,8 @@ class Place(models.Model):
     name = models.CharField("Name of the place", max_length=50)
 
     # Spatial location point field (longitude, latitude) in WGS84 projection
-    location = gis_models.PointField("Location", srid=4326, spatial_index=True, unique=True)
+    location = gis_models.PointField("Location", srid=4326, spatial_index=True, unique=True, default='POINT(0 0)')
+
 
     @property
     def longitude(self):

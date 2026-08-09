@@ -94,7 +94,53 @@ more time-consuming than others...
 - You can reduce the scope of the project if you're short of time. A draft response is already a good thing.
 - Be ready to present the subject, justify your choices and talk about how you would have done the parts you left out.
 
+# Deliverable - Tahina
 
+I chose PostGIS as the database backend to accurately model the domain requirements for Padam Mobility's route calculations.
+
+I focused on 1 of the 2 trip constraints:
+
+> The same bus cannot be assigned to several routes at the same time, with overlapping start and end times.
+
+Here is how I designed the application's database models:
+
+```mermaid
+erDiagram
+    Place ||--o| BusStop : locates
+    User ||--o{ Bus : drives
+    User ||--o{ BusShift : works
+    Bus ||--o{ BusShift : works
+    BusShift ||--|{ BusStop : includes
+    
+    User {
+        int id PK
+        boolean is_driver
+        time shift_start_time "e.g., 08:00:00"
+        time shift_end_time "e.g., 17:00:00"
+        string shift_days "e.g., Mon-Fri"
+    }
+    Bus {
+        int id PK
+        string licence_plate "e.g., AA-001-AA"
+    }
+    Place {
+        int id PK
+        Point location PK
+    }
+    BusStop {
+        int id PK
+        Point place_id FK
+        string name
+        datetime departure_time "optional"
+    }
+    BusShift {
+        int id PK
+        datetime departure_time
+        datetime arrival_time
+        float duration
+        BusStop[] stops
+    }
+```
 
 
 
@@ -193,3 +239,53 @@ en temps que d'autres ...
  - Privilégier la qualité et les bonnes pratiques.
  - Vous pouvez réduire le périmètre du projet si vous manquez de temps. Une ébauche de réponse est déjà une bonne chose.
  - Soyez prêt à présenter le sujet, à justifier vos choix et à parler de comment vous auriez fait les parties que vous avez laisser de côté.
+
+# Livrable - Tahina
+
+
+J'ai choisi PostGIS comme backend pour une bonne modélisation du besoin autour des calculs d'itinéraires de Padam Mobility.
+
+Je me suis concentré sur 1/2 des contraintes d'un trajet :
+
+> Un même bus ne peut être assigné, en même temps, à plusieurs trajets dont les heures de début et fin se 
+ chevaucheraient.
+
+Voilà comment j'ai vu les modèles de base de donées de l'application :
+
+```mermaid
+erDiagram
+    Place ||--o| BusStop : locates
+    User ||--o{ Bus : drives
+    User ||--o{ BusShift : works
+    Bus ||--o{ BusShift : works
+    BusShift ||--|{ BusStop : includes
+    
+    User {
+        int id PK
+        boolean is_driver
+        time shift_start_time "e.g., 08:00:00"
+        time shift_end_time "e.g., 17:00:00"
+        string shift_days "e.g., Lun-Ven"
+    }
+    Bus {
+        int id PK
+        string licence_plate "e.g., AA-001-AA"
+    }
+    Place {
+        int id PK
+        Point location PK
+    }
+    BusStop {
+        int id PK
+        Point place_id FK
+        string name
+        datetime departure_time "optional"
+    }
+    BusShift {
+        int id PK
+        datetime departure_time
+        datetime arrival_time
+        float duration
+        BusStop[] stops
+    }
+```

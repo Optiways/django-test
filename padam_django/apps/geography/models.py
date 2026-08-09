@@ -1,15 +1,21 @@
+from django.contrib.gis.db import models as gis_models
 from django.db import models
 
 
 class Place(models.Model):
     name = models.CharField("Name of the place", max_length=50)
 
-    longitude = models.DecimalField("Longitude", max_digits=9, decimal_places=6)
-    latitude = models.DecimalField("Latitude", max_digits=9, decimal_places=6)
+    # Spatial location point field (longitude, latitude) in WGS84 projection
+    location = gis_models.PointField("Location", srid=4326, spatial_index=True, unique=True, default='POINT(0 0)')
 
-    class Meta:
-        # Two places cannot be located at the same coordinates.
-        unique_together = (("longitude", "latitude"), )
+
+    @property
+    def longitude(self):
+        return self.location.x if self.location else None
+
+    @property
+    def latitude(self):
+        return self.location.y if self.location else None
 
     def __str__(self):
         return f"Place: {self.name} (id: {self.pk})"

@@ -19,3 +19,22 @@ class BusFactory(factory.django.DjangoModelFactory):
 
     class Meta:
         model = models.Bus
+
+
+class BusShiftFactory(factory.django.DjangoModelFactory):
+    bus = factory.SubFactory(BusFactory)
+    driver = factory.SubFactory(DriverFactory)
+
+    class Meta:
+        model = models.BusShift
+
+
+class BusStopFactory(factory.django.DjangoModelFactory):
+    place = factory.SubFactory('padam_django.apps.geography.factories.PlaceFactory')
+    bus_shift = factory.SubFactory(BusShiftFactory)
+    name = factory.LazyFunction(fake.street_name)
+    departure_time = factory.LazyFunction(fake.date_time)
+
+    class Meta:
+        model = models.BusStop
+

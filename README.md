@@ -22,6 +22,8 @@ To carry out the test, remember to fork this repository. Ideally, open a PR at t
 recommended.
 - The database is freely selectable. The project is configured to use `sqlite` by default.
 
+/ ! \ To keep the `ipython==8.29.0` requirement, a minimum Python version of `3.10` is required; it can be removed if necessary, as it is not used in the project.
+
 ### Start the project
 
 *From your Python 3.7 virtualenv*:
@@ -123,6 +125,8 @@ Pour réaliser le test, pensez à fork ce repository. Idéalement, ouvrir une PR
  - Le projet à été réalisé en utilisant Python 3.7. Vous êtes libre d'utiliser une autre version mais c'est celle que 
  nous vous conseillons.
  - La base de donnée est au choix. Le projet est configuré pour utiliser `sqlite` par défaut.
+
+/ ! \ Pour conserver le requirement `ipython==8.29.0` il est nécessaire d'utiliser une version minimum `3.10` de Python, il est possible de le retirer si besoin car il n'est pas utilisé dans le projet.
 
 ### Démarrer le projet
 

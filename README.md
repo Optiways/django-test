@@ -26,15 +26,21 @@ recommended.
 
 ### Start the project
 
+All Makefile commands are accessible with
+
+```bash
+make help
+```
+
 *From your Python 3.7 virtualenv*:
 
-```
+```bash
 make install
 make migrate
 make run
 ```
 
-Scripts are available to help you quickly create data and take control of the project. 
+Scripts are available to help you quickly create data and take control of the project and are available via Makefile targets. 
 in hand:
 
 - `create_data`
@@ -45,8 +51,9 @@ in hand:
 
 For example:
 
-```
-python manage.py create_drivers -n 5
+```bash
+make create_test_data
+make create_test_data/drivers N=5
 ```
 
 ## Subject
@@ -130,16 +137,22 @@ Pour réaliser le test, pensez à fork ce repository. Idéalement, ouvrir une PR
 
 ### Démarrer le projet
 
+L'ensemble des commandes du Makefile sont accessibles avec
+
+```bash
+make help
+```
+
 *Depuis votre virtualenv Python 3.7*:
 
-```
+```bash
 make install
 make migrate
 make run
 ```
 
 Des scripts sont à votre disposition pour vous permettre de rapidement créer de la donnée et de prendre le projet en 
-main:
+main et sont disponibles via des targets du Makefile:
 
  - `create_data`
  - `create_buses`
@@ -149,8 +162,9 @@ main:
 
 Par exemple:
 
-```
-python manage.py create_drivers -n 5
+```bash
+make create_test_data
+make create_test_data/drivers N=5
 ```
 
 ## Sujet

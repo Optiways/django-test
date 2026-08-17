@@ -22,25 +22,17 @@ To carry out the test, remember to fork this repository. Ideally, open a PR at t
 recommended.
 - The database is freely selectable. The project is configured to use `sqlite` by default.
 
-/ ! \ To keep the `ipython==8.29.0` requirement, a minimum Python version of `3.10` is required; it can be removed if necessary, as it is not used in the project.
-
 ### Start the project
-
-All Makefile commands are accessible with
-
-```bash
-make help
-```
 
 *From your Python 3.7 virtualenv*:
 
-```bash
+```
 make install
 make migrate
 make run
 ```
 
-Scripts are available to help you quickly create data and take control of the project and are available via Makefile targets. 
+Scripts are available to help you quickly create data and take control of the project. 
 in hand:
 
 - `create_data`
@@ -51,9 +43,8 @@ in hand:
 
 For example:
 
-```bash
-make create_test_data
-make create_test_data/drivers N=5
+```
+python manage.py create_drivers -n 5
 ```
 
 ## Subject
@@ -133,26 +124,18 @@ Pour réaliser le test, pensez à fork ce repository. Idéalement, ouvrir une PR
  nous vous conseillons.
  - La base de donnée est au choix. Le projet est configuré pour utiliser `sqlite` par défaut.
 
-/ ! \ Pour conserver le requirement `ipython==8.29.0` il est nécessaire d'utiliser une version minimum `3.10` de Python, il est possible de le retirer si besoin car il n'est pas utilisé dans le projet.
-
 ### Démarrer le projet
-
-L'ensemble des commandes du Makefile sont accessibles avec
-
-```bash
-make help
-```
 
 *Depuis votre virtualenv Python 3.7*:
 
-```bash
+```
 make install
 make migrate
 make run
 ```
 
 Des scripts sont à votre disposition pour vous permettre de rapidement créer de la donnée et de prendre le projet en 
-main et sont disponibles via des targets du Makefile:
+main:
 
  - `create_data`
  - `create_buses`
@@ -162,9 +145,8 @@ main et sont disponibles via des targets du Makefile:
 
 Par exemple:
 
-```bash
-make create_test_data
-make create_test_data/drivers N=5
+```
+python manage.py create_drivers -n 5
 ```
 
 ## Sujet

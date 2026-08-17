@@ -26,6 +26,9 @@ install: ## Install the python requirements.
 migrate: ## Apply migrations.
 	python manage.py migrate
 
+test: ## Run tests.
+	python manage.py test
+
 create_test_data: ## Create test data.
 	python manage.py create_data
 

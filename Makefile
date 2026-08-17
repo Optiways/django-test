@@ -41,5 +41,8 @@ create_test_data/places: ## Create test data for places.
 create_test_data/users: ## Create test data for users.
 	python manage.py create_users -n $(N)
 
+create_test_data/bus_shifts: ## Create test data for bus shifts.
+	python manage.py create_bus_shifts -n $(N)
+
 create_super_user: ## Create a superuser.
 	python manage.py createsuperuser

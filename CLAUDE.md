@@ -66,19 +66,23 @@ current (whose `unique` providers also fix the seeding fragility below).
 
 ## Commands
 
-**Nothing in this table is verified yet.** The repository as inherited runs on
-the host in a virtualenv, which `.claude/rules/environment.md` forbids. The
-container chain is decided but not built; until it is, `.claude/quality-gate.json`
-records commands as pending rather than claiming them green.
+Every command below was executed, and `.claude/quality-gate.json` records what
+each one printed. The two URLs the README hands over were requested, along with
+the assets they reference.
 
 | Task | Command | State |
 | ---- | ------- | ----- |
-| Install | `make install` | host-only, `pip install -r requirements.txt` |
-| Run | `make run` | host-only, `manage.py runserver_plus` |
-| Migrate | `make migrate` | **documented in the README, absent from the Makefile** |
-| Test | — | no target, no framework |
-| Lint / types | — | none configured |
-| Docs | — | no `mkdocs.yml` |
+| Start | `make up` | verified — `db` and `app` reach `healthy` |
+| Migrate | `make migrate` | verified |
+| Seed | `make seed` | verified |
+| Test | `make test` | verified — **24 pass, 1 red on purpose** (the two-stop rule) |
+| Lint | `make lint`, `make format-check` | verified — `All checks passed!` |
+| Types | `make typecheck` | 2 errors in `users/admin.py`, function attributes on `is_driver` |
+| Deploy checks | `make check` | verified — judged against **production** values |
+| Docs | `make docs`, `make docs-build` | verified — served on :8001, `--strict` |
+| Gate | `make ci` | composes the above |
+
+`make help` lists every target. Nothing runs on the host.
 
 ## Architecture — as it actually is
 
@@ -141,10 +145,12 @@ admin, i18n, observability tooling, deployment. Each of these is recorded in
 
 ## Documentation state
 
-`docs/coverage.md` is seeded and current. **No flow document exists yet** —
-`docs/flows/` is empty by design: the `BusShift` flow is written from the code
-once the code exists, never from intent. `docs/sessions/` transcripts are
-committed on purpose: the process is part of the deliverable.
+`docs/coverage.md` is current. Two flow documents exist, both written from the
+code: `docs/flows/existing-system.md` for what was inherited, and
+`docs/flows/bus-shift.md` for the shift creation chain — which names the admin
+link as missing rather than describing an admin that does not exist.
+`docs/sessions/` transcripts are committed on purpose: the process is part of
+the deliverable.
 
 ---
 

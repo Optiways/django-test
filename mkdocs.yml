@@ -48,4 +48,5 @@ nav:
   - Home: index.md
   - Coverage: coverage.md
   - Flows:
+      - Creating a bus shift: flows/bus-shift.md
       - The inherited system: flows/existing-system.md

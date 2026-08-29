@@ -10,6 +10,13 @@ false, it moves — in the same commit as the change that made it false.
 
 | Scenario | Where | Evidence |
 | -------- | ----- | -------- |
+| **The same bus cannot be on two overlapping shifts** | `fleet/models.py` — `bus_shift_no_overlap_per_bus` | `ExclusionConstraint` over a `TSTZRANGE`, enforced by the database. Covered by 5 tests. |
+| **The same driver cannot be on two overlapping shifts** | `fleet/models.py` — `bus_shift_no_overlap_per_driver` | Independent of the bus constraint: a shift may share its bus with one shift and its driver with another. |
+| **Back-to-back shifts are allowed** | the `'[)'` bound of the generated `period` | A shift ending at 12:00 and one starting at 12:00 do not overlap. No artificial one-minute gap. |
+| A shift cannot end before it starts | `bus_shift_starts_before_it_ends` | `CheckConstraint` |
+| Two stops at the same instant in one shift are refused | `bus_stop_one_call_per_instant` | `UniqueConstraint(shift, time)` |
+| Stops are listed in itinerary order | `BusStop.Meta.ordering` | `['time']` |
+| Departure, arrival and duration derive from the stops | `BusShift.refresh_bounds`, `BusShift.duration` | 10 tests assert the invariant after adding, removing and retiming stops |
 | Two places at identical coordinates are refused | `geography/models.py` | `unique_together = (("longitude", "latitude"),)`, enforced by a DB index |
 | A user is recognised as a driver | `users/models.py` | `User.is_driver` reads the `driver` reverse relation |
 | A driver belongs to exactly one user | `fleet/models.py` | `OneToOneField` on `Driver.user` |
@@ -19,21 +26,20 @@ false, it moves — in the same commit as the change that made it false.
 
 | Scenario | Status | Reason |
 | -------- | ------ | ------ |
-| A bus shift exists at all | **absent** | `BusShift` is not implemented. This is objective 1 of the exercise. |
-| A shift has stops, ordered, with passing times | **absent** | `BusStop` is not implemented. |
-| Departure / arrival derived from first and last stop | **absent** | Depends on `BusStop`. |
-| **The same bus on two overlapping shifts is refused** | **absent** | The core business constraint. Nothing in the schema or the application prevents it today. |
-| **The same driver on two overlapping shifts is refused** | **absent** | Same. |
-| Creating or editing a shift from Django admin | **absent** | Objective 2. `BusAdmin` and `DriverAdmin` are bare `ModelAdmin`. |
-| A shift with fewer than two stops is refused | **absent** | The subject requires between 2 and n stops; no model carries the rule. |
+| **Creating or editing a shift from Django admin** | **absent** | **Objective 2 of the subject is not met.** No `BusShiftAdmin`, no `BusStop` inline. A shift can only be created from the shell or a test. |
+| A shift with fewer than two stops is refused | **absent** | Cannot be a table constraint — it counts rows in another table, and the zero-stop state is legitimate mid-transaction. It belongs in the inline formset's `clean()`. One test is red on this, deliberately. |
+| The bounds are recomputed after an admin save | **absent** | `refresh_bounds()` exists and is tested, but nothing calls it from the admin. `save_related()` is the hook. |
+| An overlap refusal is rendered as a form error | **absent** | The constraints carry `violation_error_message`; without an admin that catches `IntegrityError`, an overlap would surface as a 500. |
+| The shift changelist avoids N+1 | **absent** | No `get_queryset()` with `select_related('bus', 'driver__user')` and `annotate(Count('stops'))`. |
 
 ## Not handled — decided, with the reason
 
 | Scenario | Status | Reason |
 | -------- | ------ | ------ |
-| Concurrent creation of two overlapping shifts | **decision pending** | A `clean()`-only check does not survive concurrency: two transactions each validate against a state that excludes the other. Postgres has been chosen as the dev engine, which makes an `ExclusionConstraint` over a time range possible. Whether to pay its modelling cost is the developer's call and is not yet taken. |
+| Concurrent creation of two overlapping shifts | **decided — enforced in the database** | A `clean()`-only check does not survive concurrency: two transactions each validate against a state that excludes the other, and both commit. `SELECT ... FOR UPDATE` does not help either — rows that do not exist yet cannot be locked. Only a database constraint holds. See the decision record below. |
 | `SECRET_KEY` read from the environment | **not done** | Hard-coded in `padam_django/settings.py`, along with `DEBUG = True` and the SQLite path. Violates `.claude/rules/configuration.md` knowingly. To be corrected by the developer when the container chain lands, since the settings module must then read the environment. |
-| Automated tests | **none exist** | No test framework, no `tests/`, no coverage measurement in the repository as inherited. The suite is the developer's to write; this file lists the scenarios it must cover. |
+| Automated tests | **25 tests, 24 green** | `pytest` + `pytest-django`, run by `make test` in the container. The one red test is the two-stop cardinality rule, which has no implementation yet — red on purpose rather than deleted. |
+| Concurrency proven under real parallelism | **not tested** | The exclusion constraints hold by construction, but no test opens two connections to demonstrate it. `TransactionTestCase` plus threads is the shape; listed as a next step. |
 | Authorization on shift management | **not addressed** | Management happens through Django admin, whose `is_staff` gate is the only check. `.claude/rules/security.md` asks for an explicit role or ownership check per mutating endpoint; the admin is accepted as the boundary for this deliverable. |
 | Structured logging, tracing | **not addressed** | `.claude/rules/observability.md` is not honoured: Django's default logging is in place, unstructured. Out of scope for a 4-hour exercise, recorded so it is not mistaken for an oversight. |
 
@@ -74,6 +80,38 @@ becomes the default and stays valid. `unique_together` in
 `geography/models.py:12` is unaffected — `index_together` is the removed one,
 and it is not used. No other Django 5.0 removal is exercised by this code.
 
+## Decision — where the shift's time bounds live
+
+`BusShift` carries **real `start_at` / `end_at` columns**, recomputed from its
+stops, rather than properties derived on read.
+
+**Why.** The bounds have to be columns for Postgres to index them, and they have
+to be indexed for an `ExclusionConstraint` to exist. That constraint is the only
+mechanism that survives two concurrent transactions creating overlapping
+shifts — a `clean()` check does not, and neither does row locking, since the
+conflicting row does not exist yet. It also puts the business rule **on the
+model, in the `Meta`**, where someone opening the file reads it, instead of
+burying it in a validation method. Time bounds use a **half-open interval
+`[start, end)`**, so a shift ending at 12:00 and one starting at 12:00 do not
+overlap — no arbitrary one-minute gap.
+
+**What it costs.** The columns can lie. `start_at` must equal the earliest
+stop's time and `end_at` the latest; any code path that changes stops without
+recomputing them breaks that. The paths that bypass a `post_save` signal are
+known and named: `bulk_create`, `bulk_update`, `queryset.update()` and
+`queryset.delete()`. The mitigation is one explicit recompute method on
+`BusShift`, called from the admin's `save_related()` and from any service, with
+`editable=False` on both fields so the admin never offers them for entry.
+
+**How the cost is watched.** The invariant is checkable — a query returning any
+shift whose bounds disagree with its stops. That oracle is covered by tests.
+Exhaustive exploration of operation sequences is deferred; see below.
+
+**Alternative rejected.** Making `start_at` / `end_at` operator input, with
+stops required to fall inside, removes the desynchronisation risk entirely — but
+inverts the subject, which states that departure is determined by the first
+stop.
+
 ## Fragilities established by reading the code
 
 Not part of the exercise; recorded because step 2 builds on this ground.
@@ -99,6 +137,8 @@ the absence.
 | Deferred | Why | What it would take |
 | -------- | --- | ------------------ |
 | **Hexagonal / DDD layering** | `.claude/rules/architecture.md` asks for `domain` / `application` / `infrastructure`. Rewriting four Django apps into that shape costs more than the exercise is worth and would obscure the Django idiom being evaluated. | A `domain/` package holding `BusShift` as a pure entity with the overlap rule, a repository port, and a Django adapter implementing it. The models become persistence, not business. |
+| **Property-based testing of the denormalisation invariant** | The chosen model stores `start_at` / `end_at` on `BusShift` and maintains them, so a code path that changes stops without recomputing makes them lie. The tests cover the known paths; they cannot cover the ones nobody thought of, which is exactly what this risk is. Out of the exercise's budget — a new dependency and a longer CI run for a class of bug that the explicit-recompute design already makes unlikely. | Hypothesis generating **sequences of operations** (add a stop, retime one, remove one, bulk-create several) and asserting the bounds oracle after each. The oracle already exists as a test helper, so the missing piece is only the generator. Plus two-connection concurrency tests using `TransactionTestCase` and threads, to prove the exclusion constraint under real parallelism rather than in a single process. |
+| **Generated changelog and release automation** | `release.md` asks for a `CHANGELOG.md` generated from the commit history and a version derived from the commits. The commits are already written as Conventional Commits, so the input exists — but a `cliff.toml` with no release pipeline behind it is configuration that serves nothing today, and the exercise has no releases to cut. | A `cliff.toml` grouping by type, a `make changelog` target running git-cliff in the container, and a release workflow that tags and promotes the image CI built rather than rebuilding it. |
 | **Git hooks (pre-commit)** | The CI gate runs in the container via `make ci`. Wiring `pre-commit` on top of it duplicates the definition for a time budget that does not allow verifying both. | A `.pre-commit-config.yaml` whose hooks are thin callers of the same `make` targets, so the gate has one definition. |
 | **Observability** | No structured logging, no correlation id, no spans. `.claude/rules/observability.md` is entirely unhonoured. | JSON log formatter, request-id middleware, OpenTelemetry instrumentation on the ORM and the admin views. |
 | **Explicit authorization** | Django admin's `is_staff` is the only gate on shift management. `.claude/rules/security.md` asks for a role or ownership check per mutating action, with a test asserting the 403. | Per-model permissions, `has_change_permission` overrides, and denial tests. |

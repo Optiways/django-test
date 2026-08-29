@@ -1,0 +1,124 @@
+name: padam-django
+
+x-app-env: &app-env
+  env_file: [ .env ]
+  environment:
+    DATABASE_URL: postgresql://${POSTGRES_USER:?set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:?set POSTGRES_DB in .env}
+
+services:
+  # Production image, run as production runs it: gunicorn, non-root, no mount.
+  app:
+    image: padam-django:runtime
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    # A single `environment` key. Merging the anchor and then redeclaring
+    # `environment` made the second win, so DATABASE_URL silently became the
+    # build placeholder. Anything this service needs on top of the anchor goes
+    # in .env, which env_file already loads.
+    <<: *app-env
+    # The published port is a value, not a constant: whoever runs this may
+    # already have something on 8000. The container port never changes.
+    ports: [ "${APP_PORT:-8000}:8000" ]
+    # The probe itself lives in the image (Dockerfile HEALTHCHECK), so a plain
+    # `docker run` gets it too and there is no second definition to keep in
+    # step. Compose only consumes its verdict, in `depends_on` below.
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+    # Compose here is not a production orchestrator: it is the closest thing to
+    # production that still allows local development. So the source IS mounted,
+    # deliberately — and the whole repository, not just the package, or
+    # /app/manage.py disappears and gunicorn cannot import padam_django.
+    # STATIC_ROOT lives outside /app precisely so this mount does not hide the
+    # assets collected at build time.
+    volumes:
+      - .:/app:cached
+
+  # Dev/CI image. The source is bind-mounted, so an edit is live and the
+  # container never carries a stale copy of the code.
+  dev:
+    image: padam-django:dev
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+      # The whole derivation: `base` inside Dockerfile.dev resolves to the
+      # production Dockerfile's `deps` stage, rebuilt when it is stale. A tag
+      # lookup would silently build against whatever :deps happens to point at.
+      additional_contexts:
+        base: service:deps
+    <<: *app-env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@db:5432/${POSTGRES_DB:?}
+      # A separate database for the suite, so a test run never truncates the
+      # data someone was looking at in the admin.
+      TEST_DATABASE_NAME: test_${POSTGRES_DB:?}
+      # Tool caches live outside the bind mount. In the source tree they are
+      # noise the host has to gitignore, and they break the moment the uid
+      # writing them changes.
+      RUFF_CACHE_DIR: /tmp/cache/ruff
+      MYPY_CACHE_DIR: /tmp/cache/mypy
+      PYTEST_ADDOPTS: -p no:cacheprovider
+      HOME: /tmp
+    # Runs as the caller, not as the image's `app` user. The source tree is
+    # bind-mounted, so anything the container writes — a formatted file, a
+    # generated migration — lands on the host owned by whoever ran `make`.
+    # Without this, `make format` and `make makemigrations` either fail on
+    # permissions or leave root-owned files the developer cannot edit.
+    # The venv lives at /opt/venv, outside the mount, and is world-readable.
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    volumes: [ ".:/app:cached" ]
+    depends_on:
+      db: { condition: service_healthy }
+    command: [ "sleep", "infinity" ]
+
+  # The documentation site. Same image, different command — mkdocs is part of
+  # the dev toolchain, never installed on anyone's host.
+  docs:
+    image: padam-django:dev
+    pull_policy: never
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    volumes: [ ".:/app:cached" ]
+    command: [ "mkdocs", "serve", "--dev-addr", "0.0.0.0:8001" ]
+    ports: [ "${DOCS_PORT:-8001}:8001" ]
+
+  # --- Build-only services -------------------------------------------------
+  # They are never started: they exist so compose can name, build and cache the
+  # intermediate stages. `profiles` keeps them out of `docker compose up`;
+  # naming one explicitly (`docker compose build base`) activates its profile.
+
+  # The one stage that does not depend on uv.lock — uv and the interpreter and
+  # nothing else. `make lock` builds it to generate the lockfile, which breaks
+  # the chicken-and-egg the other stages would otherwise have.
+  base:
+    image: padam-django:base
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: base
+
+  # The dependency layer shared by the production and the dev image.
+  deps:
+    image: padam-django:deps
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: deps
+
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}" ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    volumes: [ "dbdata:/var/lib/postgresql/data" ]
+
+volumes:
+  dbdata:

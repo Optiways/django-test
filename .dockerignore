@@ -1,0 +1,57 @@
+# The build context is what Docker uploads and what every COPY can reach.
+# Everything that is not needed to build the image stays out: a smaller context
+# is a faster build, and a file that never enters the context can never leak
+# into a layer.
+
+# --- Version control and history
+.git
+.gitignore
+
+# --- Secrets and local configuration. NEVER in an image: a build argument and
+# a layer are both readable in the image history.
+.env
+.env.*
+!.env.example
+
+# --- The assistant's configuration and the session transcripts. Committed to
+# the repository on purpose, irrelevant to the runtime.
+.claude
+docs
+mkdocs.yml
+*.md
+!README.md
+
+# --- Editors
+.idea
+.vscode
+
+# --- Python artefacts. They are the host's, built against the host's
+# interpreter, and would shadow what the image installs.
+__pycache__
+*.py[cod]
+*.egg-info
+.venv
+venv
+ENV
+
+# --- Tool caches and generated output. `generated-artifacts.md`: none of this
+# should exist in the tree at all; excluding it here is the second net.
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.coverage
+htmlcov
+site
+staticfiles
+
+# --- The inherited SQLite database. Replaced by Postgres; copying it into an
+# image would ship someone's local data.
+db.sqlite3
+
+# --- Container definitions themselves. Changing a compose file must not
+# invalidate the build cache of the image.
+docker-compose.yml
+Dockerfile
+Dockerfile.dev
+.dockerignore
+Makefile

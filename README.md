@@ -24,13 +24,38 @@ recommended.
 
 ### Start the project
 
-*From your Python 3.7 virtualenv*:
+**The host installs a container runtime and nothing else.** No Python, no
+package manager, no virtualenv is a prerequisite. Every command below runs
+inside the container.
 
 ```
-make install
-make migrate
-make run
+make up        # build if needed, start PostgreSQL + the application, wait for health
+make migrate   # apply the migrations
+make seed      # demo data (10 users, 5 drivers, 10 buses, 30 places)
+make superuser # an account to sign in to the admin
 ```
+
+`make help` lists every target.
+
+#### What is reachable once `make up` returns
+
+| URL | What it serves | Notes |
+| --- | -------------- | ----- |
+| <http://localhost:8000/admin/> | **The Django admin — the entire user-facing surface of this project.** `urls.py` routes nothing else. | Sign in with the account created by `make superuser`. The seeded users have no usable password. |
+| <http://localhost:8000/admin/login/> | The sign-in page, and the container's own `HEALTHCHECK` target | Static assets are served by whitenoise from the application itself, so the admin is styled with `DEBUG=false`. |
+| <http://localhost:8001/> | The documentation site (MkDocs) | Started separately with `make docs`. Not part of `make up`. |
+
+Both ports are values, not constants: set `APP_PORT` and `DOCS_PORT` in `.env`
+if something already listens on 8000 or 8001. `make up` creates `.env` from
+`.env.example` on first run, so a fresh clone needs no manual preparation.
+
+#### The gates
+
+`make ci` is the single definition of green — `format-check`, `lint`,
+`typecheck`, `check`, `migrations-check`, `coverage`, `docs-build`. Each is
+also runnable alone. `make check` evaluates Django's deployment checklist
+against **production** values, not against the relaxed ones the local `.env`
+carries so that development works over plain http.
 
 Scripts are available to help you quickly create data and take control of the project. 
 in hand:
@@ -126,13 +151,31 @@ Pour réaliser le test, pensez à fork ce repository. Idéalement, ouvrir une PR
 
 ### Démarrer le projet
 
-*Depuis votre virtualenv Python 3.7*:
+**La machine hôte n'installe qu'un runtime de conteneur.** Ni Python, ni
+gestionnaire de paquets, ni virtualenv. Toutes les commandes ci-dessous
+s'exécutent dans le conteneur.
 
 ```
-make install
-make migrate
-make run
+make up        # build si besoin, démarre PostgreSQL + l'application, attend le healthcheck
+make migrate   # applique les migrations
+make seed      # données de démo (10 users, 5 drivers, 10 bus, 30 lieux)
+make superuser # un compte pour se connecter à l'admin
 ```
+
+`make help` liste toutes les cibles.
+
+#### Ce qui est accessible une fois `make up` terminé
+
+| URL | Contenu | Remarques |
+| --- | ------- | --------- |
+| <http://localhost:8000/admin/> | **L'admin Django — toute la surface utilisateur du projet.** `urls.py` ne route rien d'autre. | Se connecter avec le compte créé par `make superuser` : les utilisateurs seedés n'ont pas de mot de passe utilisable. |
+| <http://localhost:8000/admin/login/> | La page de connexion, et la cible du `HEALTHCHECK` du conteneur | Les fichiers statiques sont servis par whitenoise depuis l'application, donc l'admin reste stylé avec `DEBUG=false`. |
+| <http://localhost:8001/> | Le site de documentation (MkDocs) | Démarré séparément par `make docs`, pas par `make up`. |
+
+Les deux ports sont des valeurs, pas des constantes : ajuster `APP_PORT` et
+`DOCS_PORT` dans `.env` si 8000 ou 8001 sont déjà pris. `make up` crée `.env`
+depuis `.env.example` au premier lancement — un clone frais ne demande aucune
+préparation manuelle.
 
 Des scripts sont à votre disposition pour vous permettre de rapidement créer de la donnée et de prendre le projet en 
 main:

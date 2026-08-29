@@ -1,0 +1,51 @@
+site_name: Padam — BusShift
+site_description: Bus shift modelling and management through the Django admin.
+
+# Built and served in the container only — `make docs` and `make docs-build`.
+# No host toolchain is a prerequisite for reading this project's documentation.
+docs_dir: docs
+# Outside the source tree, in the tool's OWN configuration so a bare `mkdocs
+# build` already does the right thing — not only the Makefile target. A site
+# directory written into the bind mount is owned by the wrong uid and becomes
+# the next person's permission error (.claude/rules/generated-artifacts.md).
+site_dir: /tmp/site
+
+# README.md documents the FOLDER for someone browsing the repository; it is not
+# a page of the site. flows/README.md likewise.
+exclude_docs: |
+  README.md
+  flows/README.md
+  sessions/
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle: { icon: material/weather-night, name: Switch to dark mode }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle: { icon: material/weather-sunny, name: Switch to light mode }
+
+markdown_extensions:
+  - admonition
+  - tables
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+# --strict turns every one of these into a build failure. It is the only thing
+# a tool can check about documentation: that it resolves. Whether a flow tells
+# the truth is review work — see .claude/rules/code-flow.md.
+strict: true
+
+nav:
+  - Home: index.md
+  - Coverage: coverage.md
+  - Flows:
+      - The inherited system: flows/existing-system.md

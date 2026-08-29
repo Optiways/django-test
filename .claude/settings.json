@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "_mcp": "MCP servers are project-specific — this project's database, tracker, monitoring. The template ships none on purpose. Declare them in .mcp.json at the repo root; /project-init asks what deserves live access.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "_why": "No secret ever reaches disk or a commit. Refuses to write a file containing a known key shape, and refuses a git commit whose staged diff carries one. A net, not a permit — a password typed as prose passes through.",
+        "matcher": "Write|Edit|MultiEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "secret-scanner",
+            "command": "sh -c 'f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/secret-scanner.cjs\"; [ ! -f \"$f\" ] || node \"$f\"'",
+            "timeout": 10000
+          }
+        ]
+      },
+      {
+        "_why": "Every meaningful folder carries a README: role, structure, what belongs there and what does NOT, and the rules that govern it. BLOCKS creating a file in an undocumented folder — the moment a folder is born is the only moment anyone still knows what it was for. Written later it is archaeology. Editing an existing file only warns: that debt predates the change.",
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "folder-readme-guard",
+            "command": "sh -c 'f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/folder-readme-guard.cjs\"; [ ! -f \"$f\" ] || node \"$f\"'",
+            "timeout": 5000
+          }
+        ]
+      },
+      {
+        "_why": "The invariants whose moment of enforcement is identifiable at write time. BLOCKS what is never intentional: a Dockerfile.dev repeating a pinned FROM instead of deriving, a committed .env, a hand-edit of generated docs/api. WARNS on what may be deliberate: a CI workflow that is not a thin caller of `make ci`, a Makefile recipe running a tool on the host.",
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "convention-guard",
+            "command": "sh -c 'f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/convention-guard.cjs\"; [ ! -f \"$f\" ] || node \"$f\"'",
+            "timeout": 5000
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "_why": "Surfaces size and complexity drift against .claude/thresholds.json at the moment code is written. WARNS only, never blocks: friction while exploring costs more than it buys. CI is where these become gates.",
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "verifiable-thresholds",
+            "command": "sh -c 'f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/verifiable-thresholds.cjs\"; [ ! -f \"$f\" ] || node \"$f\"'",
+            "timeout": 10000
+          }
+        ]
+      },
+      {
+        "_why": "Optional session recording. Re-renders while a turn is still running, throttled to one write per min_interval_seconds. A long turn would otherwise leave the transcript empty for its whole duration. Renders Claude's real transcript rather than reconstructing from hook events, which would lose the assistant's prose. Control with /recording.",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "session-recorder",
+            "command": "sh -c 'f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/session-recorder.py\"; [ ! -f \"$f\" ] || python3 \"$f\"'",
+            "timeout": 15000
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "_why": "Optional session recording. Replays the tail of the previous session, so a developer returning to the project is back in context without re-reading their own code. Renders Claude's real transcript rather than reconstructing from hook events, which would lose the assistant's prose. Control with /recording.",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "session-recorder",
+            "command": "sh -c 'f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/session-recorder.py\"; [ ! -f \"$f\" ] || python3 \"$f\"'",
+            "timeout": 15000
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "_why": "Optional session recording. Re-renders after every assistant turn, unthrottled, so the file stays current even if the session is never closed cleanly. Renders Claude's real transcript rather than reconstructing from hook events, which would lose the assistant's prose. Control with /recording.",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "session-recorder",
+            "command": "sh -c 'f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/session-recorder.py\"; [ ! -f \"$f\" ] || python3 \"$f\"'",
+            "timeout": 15000
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "_why": "Optional session recording. Final render of the session transcript. Renders Claude's real transcript rather than reconstructing from hook events, which would lose the assistant's prose. Control with /recording.",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "session-recorder",
+            "command": "sh -c 'f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/session-recorder.py\"; [ ! -f \"$f\" ] || python3 \"$f\"'",
+            "timeout": 15000
+          }
+        ]
+      }
+    ]
+  },
+  "_permissions_why": "This repository is a technical interview: the Django code must be the developer's own. padam_django/** is denied outright so no instruction can talk Claude into editing a model, an admin class or a migration — BusShift and BusStop are written entirely by the developer. The temporary exception opened for a docstring pass over the INHERITED code is closed. Tests are 'ask': Claude completes them only when explicitly asked. Infrastructure is 'ask' because the developer validates its content before it is written. Documentation is free. See .claude/rules/interview-scope.md.",
+  "permissions": {
+    "allow": [
+      "Read(/**)",
+      "Bash(git status:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git show:*)",
+      "Bash(git branch:*)",
+      "Bash(git remote:*)",
+      "Bash(python3 .claude/tools/check-template.py:*)",
+      "Bash(python3 .claude/tools/which-rules.py:*)",
+      "Edit(/docs/**)",
+      "Edit(/.claude/**)"
+    ],
+    "ask": [
+      "Edit(/tests/**)",
+      "Edit(/Makefile)",
+      "Edit(/Dockerfile)",
+      "Edit(/Dockerfile.dev)",
+      "Edit(/.dockerignore)",
+      "Edit(/compose.yml)",
+      "Edit(/compose.yaml)",
+      "Edit(/docker-compose.yml)",
+      "Edit(/.github/**)",
+      "Edit(/mkdocs.yml)",
+      "Edit(/.env.example)",
+      "Edit(/requirements.txt)",
+      "Edit(/Pipfile)",
+      "Edit(/pyproject.toml)",
+      "Edit(/README.md)",
+      "Edit(/.gitignore)"
+    ],
+    "deny": [
+      "Edit(/padam_django/**)",
+      "Bash(git commit:*)",
+      "Bash(git add:*)",
+      "Bash(git push:*)",
+      "Bash(git rebase:*)",
+      "Bash(git reset:*)",
+      "Bash(git checkout:*)",
+      "Bash(git restore:*)",
+      "Bash(git stash:*)",
+      "Bash(git merge:*)",
+      "Bash(git cherry-pick:*)",
+      "Bash(git tag:*)"
+    ]
+  }
+}

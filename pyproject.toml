@@ -1,6 +1,6 @@
 [project]
 name = "padam-django"
-version = "0.1.0"
+version = "0.2.0"
 description = "Bus shift modelling and management through the Django admin."
 readme = "README.md"
 # Matches the interpreter pinned in the Dockerfile. Never assume it — read it.

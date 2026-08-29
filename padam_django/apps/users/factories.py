@@ -1,10 +1,11 @@
+from __future__ import annotations
+
 import factory
 from faker import Faker
 
 from . import models
 
-
-fake = Faker(['fr'])
+fake = Faker(["fr"])
 
 
 class UserFactory(factory.django.DjangoModelFactory):

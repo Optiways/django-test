@@ -1,9 +1,12 @@
+from __future__ import annotations
+
 from django.contrib import admin
 
 from . import models
 
 
 @admin.register(models.User)
+@admin.display(boolean=True, description="Is driver")
 class UserAdmin(admin.ModelAdmin):
     """Admin for the user model.
 
@@ -12,9 +15,9 @@ class UserAdmin(admin.ModelAdmin):
     staff-safe creation flow — it is a plain list-and-edit view.
     """
 
-    list_display = ('username', 'email', 'first_name', 'last_name', 'is_driver')
+    list_display = ("username", "email", "first_name", "last_name", "is_driver")
 
-    def is_driver(self, obj):
+    def is_driver(self, obj: models.User) -> bool:
         """Render the driver role as a boolean icon in the changelist.
 
         Args:
@@ -29,5 +32,6 @@ class UserAdmin(admin.ModelAdmin):
             per displayed row.
         """
         return obj.is_driver
+
     is_driver.boolean = True
-    is_driver.short_description = 'Is driver'
+    is_driver.short_description = "Is driver"

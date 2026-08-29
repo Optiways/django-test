@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from django.db import models
 
 
@@ -21,7 +23,7 @@ class Place(models.Model):
 
     class Meta:
         # Two places cannot be located at the same coordinates.
-        unique_together = (("longitude", "latitude"), )
+        unique_together = (("longitude", "latitude"),)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"Place: {self.name} (id: {self.pk})"

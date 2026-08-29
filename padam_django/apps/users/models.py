@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from django.contrib.auth.models import AbstractUser
 
 
@@ -24,4 +26,4 @@ class User(AbstractUser):
             list view costs one query per row. Use ``select_related('driver')``
             or an ``annotate(...)`` on the queryset when displaying many users.
         """
-        return hasattr(self, 'driver')
+        return hasattr(self, "driver")

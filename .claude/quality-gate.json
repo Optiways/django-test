@@ -1,0 +1,100 @@
+{
+  "_notes": {
+    "_": "The commands that decide whether a change is done. Every command here runs in the container, and every one marked `verified` produced output that was read — a command only written down is a hypothesis (.claude/rules/verification.md).",
+    "state": "verified = output was seen on this machine; red = runs and fails, for the reason given; pending = not yet exercised",
+    "_verified_on": "2026-08-29, end of the exercise"
+  },
+  "definition_of_done": [
+    "The scenario is listed in docs/coverage.md, on the handled side.",
+    "The behaviour has a test written by the developer, and it passes.",
+    "The flow document for the touched feature is true again.",
+    "make ci is green, seen as output — not inferred from the absence of an error."
+  ],
+  "commands": {
+    "env": {
+      "command": "make .env",
+      "state": "verified",
+      "note": "Creates .env from the committed contract; a fresh clone needs no manual step."
+    },
+    "lock": {
+      "command": "make lock",
+      "state": "verified",
+      "note": "76 packages resolved; uv.lock owned by the caller, not root."
+    },
+    "build": {
+      "command": "make build",
+      "state": "verified",
+      "note": "runtime 441 MB, dev 995 MB. collectstatic runs at build time."
+    },
+    "up": {
+      "command": "make up",
+      "state": "verified",
+      "note": "db and app both reach `healthy`."
+    },
+    "migrate": {
+      "command": "make migrate",
+      "state": "verified",
+      "note": "13 tables created in PostgreSQL 17."
+    },
+    "seed": {
+      "command": "make seed",
+      "state": "verified",
+      "note": "users=10, drivers=5, buses=10, places=30 — confirming the create_data asymmetry documented in docs/flows/existing-system.md."
+    },
+    "check": {
+      "command": "make check",
+      "state": "verified",
+      "note": "`System check identified no issues`. Judges PRODUCTION values: the target overrides the transport-security variables the local .env relaxes."
+    },
+    "migrations-check": {
+      "command": "make migrations-check",
+      "state": "verified",
+      "note": "`No changes detected`."
+    },
+    "docs_build": {
+      "command": "make docs-build",
+      "state": "verified",
+      "note": "mkdocs --strict, output to /tmp/site — nothing generated lands in the source tree."
+    },
+    "docs": {
+      "command": "make docs",
+      "state": "verified",
+      "note": "HTTP 200 on :8001, and its CSS/JS assets return 200 too."
+    },
+    "typecheck": {
+      "command": "make typecheck",
+      "state": "red",
+      "note": "2 errors in padam_django/apps/users/admin.py: is_driver.boolean / .short_description set as function attributes. @admin.display(...) fixes both. Inherited code, left to the developer."
+    },
+    "lint": {
+      "command": "make lint",
+      "state": "verified",
+      "note": "All checks passed! ruff with E,W,F,I,UP,B,DJ,S,C4,SIM,TC,RUF."
+    },
+    "format-check": {
+      "command": "make format-check",
+      "state": "verified",
+      "note": "52 files already formatted."
+    },
+    "test": {
+      "command": "make test",
+      "state": "red",
+      "note": "24 pass, 1 red: the two-stop cardinality rule has no implementation — it lives in the admin inline formset, which is not written. Kept red rather than deleted."
+    },
+    "coverage": {
+      "command": "make coverage",
+      "state": "pending",
+      "note": "Blocked on the same absence."
+    },
+    "ci": {
+      "command": "make ci",
+      "state": "red",
+      "note": "Red on test and typecheck only, each for a reason recorded here. Every other composed gate is green."
+    }
+  },
+  "verified_by_request": {
+    "_": "verification.md: every URL handed over is requested, and what it references is requested too.",
+    "http://localhost:8000/admin/login/": "HTTP 200, 4160 bytes; all 7 referenced /static/ assets HTTP 200 (whitenoise manifest storage)",
+    "http://localhost:8001/": "HTTP 200, 18673 bytes; referenced CSS and JS assets HTTP 200"
+  }
+}

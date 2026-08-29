@@ -20,3 +20,20 @@ ENV/
 # Editors stuff
 .idea
 .vscode
+
+# --- Claude Code ---
+# Nothing is ignored here, deliberately: the pull request is an interview
+# deliverable and the assistant's configuration is part of what is reviewed.
+
+# --- Pull request draft ---
+# The PR body is written here and pasted into the forge, not versioned: it
+# describes the branch, so committing it would date the moment it is merged.
+/PULL_REQUEST.md
+
+# --- Environment ---
+.env
+.env.local
+
+# --- Session transcripts ---
+# Deliberately COMMITTED: the pull request is an interview deliverable
+# and the working process is part of it. See docs/README.md.

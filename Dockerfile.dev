@@ -1,0 +1,25 @@
+# Development and CI image. It DERIVES from the production one and never
+# repeats it: 'base' is supplied as a named build context, wired in
+# compose.yml to the production `deps` stage.
+
+FROM base AS dev
+
+USER root
+
+# bash for `make sh`, postgresql-client for psql and pg_isready,
+RUN apt-get update \
+    && apt-get install --no-install-recommends --assume-yes \
+    bash \
+    postgresql-client \
+    && rm -rf /var/lib/apt/lists/*
+
+# The dev group: pytest, ruff, mypy, mkdocs. `uv sync --frozen` without
+# --no-dev installs them on top of the runtime dependencies already present.
+COPY pyproject.toml uv.lock ./
+# The cache target matches UV_CACHE_DIR inherited from `base`, so the dev and
+# production builds share one cache instead of filling two.
+RUN --mount=type=cache,target=/tmp/cache/uv \
+    uv sync --frozen --no-install-project \
+    && chown -R app:app /opt/venv
+
+USER app
